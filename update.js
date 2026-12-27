@@ -47,6 +47,8 @@ export function closest(wanted, count, names) {
   return null;
 }
 
+const inWords = (count) => (count === 1 ? "1 star" : `${count} stars`);
+
 const NAME = /^\s*name my star\s*$/i;
 const FORGET = /^\s*forget my star\s*$/i;
 
@@ -92,7 +94,7 @@ export async function run({ api, branch, event, title }) {
     const tree = await api("POST", "/git/trees", {
       tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })),
     });
-    const commit = await api("POST", "/git/commits", { message: `${count} stars`, tree: tree.sha, parents: [] });
+    const commit = await api("POST", "/git/commits", { message: inWords(count), tree: tree.sha, parents: [] });
     if (await api("GET", `/git/ref/heads/${branch}`)) {
       await api("PATCH", `/git/refs/heads/${branch}`, { sha: commit.sha, force: true });
     } else {
@@ -111,7 +113,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { GITHUB_REPOSITORY: repo, GITHUB_EVENT_PATH: file, STARSKY_TOKEN: token, STARSKY_BRANCH: branch = "starsky" } = process.env;
   const event = file ? JSON.parse(readFileSync(file, "utf8")) : null;
   const result = await run({ api: github(token, repo), branch, event, title: repo });
-  console.log(`${result.count} stars, ${result.changed ? "new sky" : "nothing new"}, ${result.replies} issues answered`);
+  console.log(`${inWords(result.count)}, ${result.changed ? "new sky" : "nothing new"}, ${result.replies} issues answered`);
   // Stars that arrive meanwhile are drawn together by the next run.
   if (result.changed) await new Promise((done) => setTimeout(done, PAUSE));
 }
