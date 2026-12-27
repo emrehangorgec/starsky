@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starsky: every star on your repository is a star in its sky</title>
+<meta name="description" content="See the night sky of any GitHub repository. Every star it has is a star in the sky.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#04060f;color:#e9ecfb;font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1080px;margin:auto;padding:clamp(20px,5vw,48px) 16px 48px}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+p{color:#a9b2d8;margin:0 0 20px}a{color:#ffd27a}
+form,.row{display:flex;flex-wrap:wrap;gap:10px}
+input[type=text]{flex:1 1 230px;min-width:0}
+input[type=text],button,.button{font:inherit;color:inherit;border-radius:10px;border:1px solid #2c3566;background:#0e1430;padding:11px 14px}
+button,.button{cursor:pointer;font-weight:600;text-decoration:none}button:hover,.button:hover{border-color:#5c6bb8}
+.main{background:#ffd27a;color:#1a1430;border-color:#ffd27a}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+#sky{display:block;width:100%;aspect-ratio:5/3;border-radius:14px;margin:18px 0 12px;background:#0b1130}
+label{display:block;color:#a9b2d8;font-size:14px;margin-bottom:18px}input[type=range]{width:100%;accent-color:#ffd27a;height:32px}
+#said{min-height:24px;margin:10px 0 0;font-size:15px}
+pre{overflow:auto;background:#0b1027;border:1px solid #1f2750;border-radius:10px;padding:14px;font-size:13px;margin:18px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Every star is a star.</h1>
+<p>Type a GitHub repository to see its night sky.</p>
+<form id="form"><input type="text" id="repo" aria-label="Repository" placeholder="owner/name" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><button class="main">Look up</button></form>
+<p id="said" role="status"></p>
+<img id="sky" alt="A night sky">
+<label>Or drag to add stars: <input type="range" id="dial" min="0" max="1000" value="0" aria-label="Number of stars"></label>
+<div class="row"><button id="save">Save picture</button><button id="copy">Put it in my README</button><a class="button" href="https://github.com/emrehangorgec/starsky">Add your star</a></div>
+<pre id="code" hidden></pre>
+</main>
+<script type="module">
+import { draw, star, WIDTH, HEIGHT } from "./sky.js";
+const $ = (id) => document.getElementById(id);
+let count = 0, title = "", url = "", turn = 0, mark = 0;
+
+async function show(next) {
+  count = next;
+  const mine = ++turn;
+  const fresh = URL.createObjectURL(new Blob([draw(count, { title, mark })], { type: "image/svg+xml" }));
+  const image = new Image();
+  image.src = fresh;
+  await image.decode().catch(() => {});
+  if (mine !== turn) return URL.revokeObjectURL(fresh);
+  $("sky").src = fresh;
+  $("sky").alt = `A night sky with ${count.toLocaleString("en-US")} stars`;
+  URL.revokeObjectURL(url);
+  url = fresh;
+}
+// The first stars matter most, so they get most of the way.
+const TOP = 100000;
+const toCount = (at) => Math.round((TOP + 1) ** (at / 1000) - 1);
+const toDial = (n) => Math.min(1000, (Math.log(n + 1) / Math.log(TOP + 1)) * 1000);
+
+let climbing = 0;
+async function climb(target) {
+  const mine = ++climbing;
+  const start = performance.now(), length = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2600;
+  for (;;) {
+    const part = length ? Math.min(1, (performance.now() - start) / length) : 1;
+    const n = part === 1 ? target : toCount(toDial(target) * part);
+    $("dial").value = toDial(n);
+    await show(n);
+    if (part === 1 || mine !== climbing) return;
+    await new Promise(requestAnimationFrame);
+  }
+}
+
+/** "owner/name", also out of a pasted address. */
+export function read(text) {
+  const match = text.trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").match(/^([\w.-]+)\/([\w.-]+)/);
+  return match && `${match[1]}/${match[2].replace(/\.git$/, "")}`;
+}
+
+async function look(text, wanted = 0) {
+  const repo = read(text);
+  if (!repo) return void ($("said").textContent = "It should look like owner/name.");
+  $("said").textContent = "Looking up…";
+  try {
+    const answer = await fetch(`https://api.github.com/repos/${repo}`);
+    if (answer.status === 404) return void ($("said").textContent = "There is no public repository with this name.");
+    if (answer.status === 403 || answer.status === 429) return void ($("said").textContent = "GitHub wants a break from you. Try again in a while.");
+    if (!answer.ok) throw 0;
+    const { full_name, stargazers_count: stars } = await answer.json();
+    title = full_name;
+    $("repo").value = full_name;
+    $("said").textContent = `${full_name} has ${stars.toLocaleString("en-US")} ${stars === 1 ? "star" : "stars"}.`;
+    mark = wanted >= 1 && wanted <= stars ? Math.floor(wanted) : 0;
+    if (mark) $("said").textContent = `Star #${mark.toLocaleString("en-US")} of ${full_name}. It is part of ${star(mark).name}.`;
+    history.replaceState(null, "", "?repo=" + full_name + (mark ? "&star=" + mark : ""));
+    await climb(stars);
+  } catch { $("said").textContent = "Could not reach GitHub."; }
+}
+$("form").onsubmit = (event) => { event.preventDefault(); $("repo").blur(); look($("repo").value); };
+$("dial").oninput = () => { climbing++; show(toCount(Number($("dial").value))); };
+$("save").onclick = async () => {
+  const image = new Image();
+  image.src = $("sky").src;
+  await image.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: WIDTH * 2, height: HEIGHT * 2 });
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+  const file = new File([blob], "sky.png", { type: "image/png" });
+  // On a phone, the share sheet is the way into the photos.
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "sky.png" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+$("copy").onclick = async () => {
+  const repo = read($("repo").value) ?? "OWNER/NAME";
+  $("code").textContent = `1. Save this as .github/workflows/sky.yml
+
+name: Sky
+on:
+  watch: { types: [started] }
+  issues: { types: [opened] }
+  schedule: [{ cron: "17 5 * * *" }]
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+concurrency: starsky
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: emrehangorgec/starsky@main
+
+2. Put this in your README
+
+![Every star is a star](https://raw.githubusercontent.com/${repo}/starsky/sky.svg)
+
+3. Open the Actions tab and run "Sky" once.`;
+  $("code").hidden = false;
+  $("code").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+const query = new URLSearchParams(location.search), asked = query.get("repo");
+if (asked) { $("repo").value = asked; look(asked, Number(query.get("star"))); } else climb(2500);
+</script>
+</body>
+</html>

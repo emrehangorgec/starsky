@@ -1,0 +1,117 @@
+// Runs inside GitHub Actions: counts the stars, names the ones whose owners asked for it,
+// draws the sky and puts it on a branch of its own. Uses only GitHub's API.
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { draw, star } from "./sky.js";
+
+const FILES = { sky: "sky.svg", names: "names.json" };
+const PAGE = "https://emrehangorgec.github.io/starsky/";
+// GitHub allows a workflow a thousand requests an hour, and some for writing a minute.
+const REPLIES = 25;
+const PAUSE = 25_000;
+
+export function github(token, repo, fetch = globalThis.fetch, base = "https://api.github.com") {
+  return async (method, path, body, accept = "application/vnd.github+json") => {
+    const answer = await fetch(`${base}/repos/${repo}${path}`, {
+      method,
+      headers: { accept, authorization: `Bearer ${token}`, "user-agent": "starsky", "x-github-api-version": "2022-11-28" },
+      body: body && JSON.stringify(body),
+    });
+    if (answer.status === 404 && method === "GET") return null;
+    if (!answer.ok) throw new Error(`${method} ${path || "/"}: GitHub answered ${answer.status}`);
+    const text = await answer.text();
+    return accept.includes("raw") ? text : text ? JSON.parse(text) : null;
+  };
+}
+
+/**
+ * Which star belongs to `login`, counted from 1. Null if there is none. Begins with the newest,
+ * because that is where somebody is who has just come. `pages` keeps what was already read.
+ */
+export async function find(api, login, count, pages = new Map()) {
+  // GitHub does not hand out more than 400 pages.
+  for (let page = Math.min(400, Math.ceil(count / 100)); page >= 1; page--) {
+    if (!pages.has(page)) pages.set(page, (await api("GET", `/stargazers?per_page=100&page=${page}`)) ?? []);
+    const at = pages.get(page).findIndex((person) => person?.login === login);
+    if (at >= 0) return (page - 1) * 100 + at + 1;
+  }
+  return null;
+}
+
+/** The star itself, or the closest one that has no name yet. */
+export function closest(wanted, count, names) {
+  wanted = Math.min(Math.max(wanted, 1), count);
+  for (let away = 0; away < count; away++) {
+    for (const n of [wanted - away, wanted + away]) if (n >= 1 && n <= count && !names[n]) return n;
+  }
+  return null;
+}
+
+const NAME = /^\s*name my star\s*$/i;
+const FORGET = /^\s*forget my star\s*$/i;
+
+/** Answers an issue with one of the two titles above. Returns what to say. */
+async function answer(api, issue, count, names, title, pages) {
+  const login = issue.user?.login;
+  const mine = Object.keys(names).find((n) => names[n] === login);
+  const link = (n) => `[See it in the sky](${PAGE}?repo=${title}&star=${n}).`;
+  if (FORGET.test(issue.title)) {
+    if (mine) delete names[mine];
+    return "Done. Your star is still up there, but it no longer has your name.";
+  }
+  if (mine) return `Star #${mine} already has your name. It is part of ${star(Number(mine)).name}. ${link(mine)}`;
+  const found = await find(api, login, count, pages);
+  const n = found && closest(found, count, names);
+  if (!n) return "I cannot find your star yet. Star this repository first, then open this issue again.";
+  names[n] = login;
+  return `Star #${n} is now called **${login}**. It is part of ${star(n).name}. ${link(n)} The picture in the README follows within a few minutes.\n\nChanged your mind? Open an issue called \`Forget my star\`.`;
+}
+
+export async function run({ api, branch, event, title }) {
+  const seen = event?.action === "started" ? event.repository?.stargazers_count : 0;
+  const { stargazers_count } = await api("GET", "");
+  // Right after a new star, the answer can be a moment old.
+  const count = Math.max(stargazers_count, seen ?? 0);
+
+  const read = (file) => api("GET", `/contents/${file}?ref=${encodeURIComponent(branch)}`, null, "application/vnd.github.raw+json");
+  const [before, saved] = [await read(FILES.sky), await read(FILES.names)];
+  const names = saved ? JSON.parse(saved) : {};
+
+  const replies = [];
+  const open = (await api("GET", "/issues?state=open&per_page=100")) ?? [];
+  const asked = open.filter((issue) => !issue.pull_request && (NAME.test(issue.title) || FORGET.test(issue.title)));
+  const pages = new Map();
+  for (const issue of asked.reverse().slice(0, REPLIES)) {
+    replies.push([issue.number, await answer(api, issue, count, names, title, pages)]);
+  }
+
+  const files = { [FILES.sky]: draw(count, { names, title }), [FILES.names]: JSON.stringify(names, null, 1) + "\n" };
+  const changed = files[FILES.sky] !== before || files[FILES.names] !== saved;
+  if (changed) {
+    // One commit without a history, so that the repository does not grow with every star.
+    const tree = await api("POST", "/git/trees", {
+      tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })),
+    });
+    const commit = await api("POST", "/git/commits", { message: `${count} stars`, tree: tree.sha, parents: [] });
+    if (await api("GET", `/git/ref/heads/${branch}`)) {
+      await api("PATCH", `/git/refs/heads/${branch}`, { sha: commit.sha, force: true });
+    } else {
+      await api("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha: commit.sha });
+    }
+  }
+  // Said only after the sky has really changed.
+  for (const [number, body] of replies) {
+    await api("POST", `/issues/${number}/comments`, { body });
+    await api("PATCH", `/issues/${number}`, { state: "closed" });
+  }
+  return { count, changed, replies: replies.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { GITHUB_REPOSITORY: repo, GITHUB_EVENT_PATH: file, STARSKY_TOKEN: token, STARSKY_BRANCH: branch = "starsky" } = process.env;
+  const event = file ? JSON.parse(readFileSync(file, "utf8")) : null;
+  const result = await run({ api: github(token, repo), branch, event, title: repo });
+  console.log(`${result.count} stars, ${result.changed ? "new sky" : "nothing new"}, ${result.replies} issues answered`);
+  // Stars that arrive meanwhile are drawn together by the next run.
+  if (result.changed) await new Promise((done) => setTimeout(done, PAUSE));
+}

@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import constellations from "../constellations.js";
+import { HEIGHT, WIDTH, current, draw, star } from "../sky.js";
+
+const total = constellations.reduce((sum, figure) => sum + figure.points.length, 0);
+const dots = (svg) => (svg.match(/<circle [^>]*r="[\d.]+" fill="#[0-9a-f]{6}"\/><\/g>/g) ?? []).length + (svg.match(/h0/g) ?? []).length;
+
+test("there are exactly as many stars in the sky as on the repository", () => {
+  for (const count of [0, 1, 10, 11, total - 1, total, total + 1, 1000, 5000]) assert.equal(dots(draw(count)), count, `${count}`);
+});
+
+test("a star never moves when others arrive", () => {
+  const paths = (svg) => new Set(svg.match(/M[\d.-]+ [\d.-]+h0/g));
+  const [few, many] = [paths(draw(400)), paths(draw(900))];
+  for (const one of few) assert.ok(many.has(one));
+});
+
+test("constellations are well formed and their stars stay in the sky", () => {
+  for (const { name, points, lines } of constellations) {
+    assert.ok(name && points.length > 2);
+    for (const line of lines) for (const end of line) assert.ok(points[end], `${name}: no point ${end}`);
+  }
+  for (let n = 1; n <= total; n++) {
+    const { x, y } = star(n);
+    assert.ok(x > 10 && x < WIDTH - 10 && y > 10 && y < 560, `star ${n} at ${x}, ${y}`);
+  }
+  assert.ok(HEIGHT > 560);
+});
+
+test("nobody's star is outside of the picture or behind the hills", () => {
+  for (let n = total + 1; n <= 40_000; n++) {
+    const { x, y } = star(n);
+    assert.ok(x >= 8 && x <= WIDTH - 8 && y >= 8 && y <= 580, `star ${n} at ${x}, ${y}`);
+  }
+});
+
+test("shows which place is next until every constellation is complete", () => {
+  assert.deepEqual(current(0), { index: 0, name: "The Rubber Duck", lit: 0, total: 10, first: 0 });
+  assert.equal(current(10).name, "The Semicolon");
+  assert.equal(current(total), null);
+  assert.match(draw(total - 1), /you\?/);
+  assert.doesNotMatch(draw(total), /you\?/);
+});
+
+test("odd input does no harm", () => {
+  for (const count of [-3, NaN, undefined, "x"]) assert.equal(dots(draw(count)), 0);
+  assert.match(draw("12"), /12 stars/);
+  assert.match(draw(1), />1 star</);
+  const svg = draw(5, { names: { 2: "<script>", 9: "nobody", 0: "zero" }, title: 'a"b' });
+  assert.ok(svg.includes("&lt;script&gt;") && !svg.includes("<script>") && !svg.includes("nobody") && !svg.includes("zero"));
+});
+
+test("points at one star, and only the newest names crowd the Milky Way", () => {
+  assert.match(draw(3000, { mark: 1234 }), />#1,234</);
+  for (const mark of [0, 3001, NaN]) assert.equal(draw(3000, { mark }), draw(3000));
+  const names = Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [i + 1, `n${i + 1}x`]));
+  const shown = draw(3000, { names }).match(/>n\d+x</g);
+  assert.equal(shown.length, total + 60);
+  assert.ok(shown.includes(">n1x<") && shown.includes(">n3000x<") && !shown.includes(`>n${total + 1}x<`));
+});
+
+test("a very popular repository still gets a small file", () => {
+  assert.ok(draw(400_000).length < 400_000);
+});
