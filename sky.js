@@ -148,7 +148,11 @@ export function draw(count, { names = {}, title = "", mark = 0 } = {}) {
     if (n > slots.length && !room.has(n)) continue;
     const name = names[n];
     const s = star(n);
-    tags += `<text x="${round(s.x + 8)}" y="${round(s.y - 7)}">${escape(name)}</text>`;
+    // Away from the middle of its constellation, unless the picture ends there.
+    const width = String(name).length * 8 + 12;
+    const middle = n > slots.length ? 0 : place(s.figure)[0];
+    const left = s.x < middle ? s.x > width : s.x > WIDTH - width;
+    tags += `<text${left ? ' class="left"' : ""} x="${round(s.x + (left ? -11 : 11))}" y="${round(s.y + 5)}">${escape(name)}</text>`;
   }
 
   const said = count === 1 ? "1 star" : `${count.toLocaleString("en-US")} stars`;
@@ -167,7 +171,7 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
 path{stroke-linecap:round;fill:none}
 .lines{stroke:#9fb4f0;stroke-width:1.1;opacity:.5}.wait{stroke-dasharray:1 6;opacity:.75}
 .labels text{fill:#a9b6e6;font-size:12px;letter-spacing:.04em;text-anchor:middle;opacity:.8}
-.tags text{fill:#fff;font-size:11px;opacity:.85}
+.tags text{fill:#fff;font-size:14px;opacity:.9;stroke:#0a1030;stroke-width:3px;paint-order:stroke}.tags .left{text-anchor:end}
 .free{fill:none;stroke:#9fb4f0;stroke-width:1;opacity:.55}
 .next circle{fill:none;stroke:#ffd27a;stroke-width:1.8}.ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
 .you{fill:#ffd27a;font-size:24px;font-weight:600;text-anchor:middle;stroke:#0a1030;stroke-width:4px;paint-order:stroke}
