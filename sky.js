@@ -124,7 +124,8 @@ export function draw(count, { names = {}, title = "", mark = 0 } = {}) {
       if (n > count + 1) out.push(`<circle class="free" cx="${s.x}" cy="${s.y}" r="3.4"/>`);
     }
     const s = slots[count];
-    out.push(`<g class="next"><circle cx="${s.x}" cy="${s.y}" r="5"/><circle class="ping" cx="${s.x}" cy="${s.y}" r="5"/></g><text class="you" x="${s.x}" y="${s.y - 16}">you?</text>`);
+    // One golden ring is enough.
+    if (!(mark >= 1 && mark <= count)) out.push(`<g class="next"><circle cx="${s.x}" cy="${s.y}" r="5"/><circle class="ping" cx="${s.x}" cy="${s.y}" r="5"/></g><text class="you" x="${s.x}" y="${s.y - 16}">you?</text>`);
   }
 
   // The newest star falls into place.

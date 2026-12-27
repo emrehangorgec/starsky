@@ -53,6 +53,7 @@ test("odd input does no harm", () => {
 
 test("points at one star, and only the newest names crowd the Milky Way", () => {
   assert.match(draw(3000, { mark: 1234 }), />#1,234</);
+  assert.doesNotMatch(draw(7, { mark: 2 }), /you\?/);
   for (const mark of [0, 3001, NaN]) assert.equal(draw(3000, { mark }), draw(3000));
   const names = Object.fromEntries(Array.from({ length: 3000 }, (_, i) => [i + 1, `n${i + 1}x`]));
   const shown = draw(3000, { names }).match(/>n\d+x</g);
