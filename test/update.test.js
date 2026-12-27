@@ -21,7 +21,7 @@ async function pretend(t, state) {
     if ((match = path.match(/^\/issues\/(\d+)\/comments/))) { state.comments.push([Number(match[1]), data.body]); return send(201, {}); }
     if ((match = path.match(/^\/issues\/(\d+)$/))) { state.closed.push(Number(match[1])); return send(200, {}); }
     if (path === "/git/trees") { state.next = Object.fromEntries(data.tree.map((f) => [f.path, f.content])); return send(201, { sha: "t" }); }
-    if (path === "/git/commits") { assert.deepEqual(data.parents, []); return send(201, { sha: "c" }); }
+    if (path === "/git/commits") { assert.deepEqual(data.parents, []); state.message = data.message; return send(201, { sha: "c" }); }
     if (path === "/git/ref/heads/starsky") return state.files ? send(200, {}) : send(404, {});
     if (path === "/git/refs" || path === "/git/refs/heads/starsky") { assert.equal(request.method, state.files ? "PATCH" : "POST"); state.files = state.next; state.writes++; return send(200, {}); }
     send(500, "unexpected " + path);
@@ -43,6 +43,7 @@ test("the first run makes the branch, the same sky is not written twice, a new s
   assert.equal((await it.go()).changed, false);
   state.people = people(1);
   assert.equal((await it.go()).changed, true);
+  assert.equal(state.message, "1 star");
   assert.equal(state.writes, 2);
 });
 
