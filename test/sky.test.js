@@ -61,6 +61,18 @@ test("points at one star, and only the newest names crowd the Milky Way", () => 
   assert.ok(shown.includes(">n1x<") && shown.includes(">n3000x<") && !shown.includes(`>n${total + 1}x<`));
 });
 
+test("names stand beside their constellation and inside of the picture", () => {
+  const long = "a-user-name-of-thirty-nine-characters-x";
+  for (let n = 1; n <= 3000; n++) {
+    const [, left, x] = draw(3000, { names: { [n]: long } }).match(/<g class="tags"><text( class="left")? x="([\d.]+)"/);
+    if (left) assert.ok(x - long.length * 7 > 0, `star ${n}`);
+    else assert.ok(Number(x) + long.length * 7 < WIDTH, `star ${n}`);
+    if (n === 200) n = 2950; // the middle is more of the same
+  }
+  assert.match(draw(1, { names: { 1: "first" } }), /class="left"[^>]*>first</);
+  assert.match(draw(6, { names: { 6: "tail" } }), /<text x="[\d.]+" y="[\d.]+">tail</);
+});
+
 test("a very popular repository still gets a small file", () => {
   assert.ok(draw(400_000).length < 400_000);
 });
