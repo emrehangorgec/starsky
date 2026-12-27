@@ -1,0 +1,9 @@
+{
+  "name": "starsky",
+  "description": "Every star on your repository is a star in its sky",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" }
+}

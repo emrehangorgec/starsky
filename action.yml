@@ -1,0 +1,19 @@
+name: Starsky
+description: Every star on your repository is a star in its sky. No server, no list of names.
+author: Emrehan Gorgec
+branding: { icon: star, color: purple }
+inputs:
+  token:
+    description: Needs to write contents (for the picture) and issues (to answer people who name their star).
+    default: ${{ github.token }}
+  branch:
+    description: The branch that holds the picture. It is overwritten every time.
+    default: starsky
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/update.js"
+      env:
+        STARSKY_TOKEN: ${{ inputs.token }}
+        STARSKY_BRANCH: ${{ inputs.branch }}

@@ -1,0 +1,21 @@
+name: Sky
+on:
+  watch: { types: [started] } # somebody starred this repository
+  issues: { types: [opened] } # somebody names a star
+  schedule: [{ cron: "17 5 * * *" }] # stars that left
+  push: { branches: [main] }
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+# One at a time. Every run looks at everything, so skipping some of them loses nothing.
+concurrency: starsky
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
