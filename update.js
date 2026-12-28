@@ -2,6 +2,7 @@
 // draws the sky and puts it on a branch of its own. Uses only GitHub's API.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { certificate } from "./certificate.js";
 import { draw, star } from "./sky.js";
 
 const FILES = { sky: "sky.svg", names: "names.json", count: "count.json" };
@@ -25,21 +26,21 @@ export function github(token, repo, fetch = globalThis.fetch, base = "https://ap
 }
 
 /**
- * Which star belongs to `login`, counted from 1. Null if there is none. Begins with the newest,
+ * Which star belongs to `login`, counted from 1, and since when. Null if there is none. Begins with the newest,
  * because that is where somebody is who has just come. `pages` keeps what was already read.
  */
 export async function find(api, login, count, pages = new Map()) {
   // GitHub does not hand out more than 400 pages.
   for (let page = Math.min(400, Math.ceil(count / 100)); page >= 1; page--) {
-    if (!pages.has(page)) pages.set(page, (await api("GET", `/stargazers?per_page=100&page=${page}`)) ?? []);
-    const at = pages.get(page).findIndex((person) => person?.login === login);
-    if (at >= 0) return (page - 1) * 100 + at + 1;
+    if (!pages.has(page)) pages.set(page, (await api("GET", `/stargazers?per_page=100&page=${page}`, null, "application/vnd.github.star+json")) ?? []);
+    const at = pages.get(page).findIndex((one) => one?.user?.login === login);
+    if (at >= 0) return { n: (page - 1) * 100 + at + 1, date: pages.get(page)[at].starred_at };
   }
   return null;
 }
 
 /** After somebody left: names of people who are gone go too, the others keep a star. */
-async function tidy(api, count, names) {
+async function tidy(api, count, names, papers) {
   // Beyond that, it would take too many of the requests an hour.
   if (!Object.keys(names).length || count > 5000) return;
   const here = new Set();
@@ -49,6 +50,7 @@ async function tidy(api, count, names) {
   for (const [n, login] of Object.entries(names)) {
     if (here.has(login) && n <= count) continue;
     delete names[n];
+    if (!here.has(login)) papers[paper(n, login)] = null;
     const free = here.has(login) && closest(count, count, names);
     if (free) names[free] = login;
   }
@@ -68,21 +70,35 @@ const inWords = (count) => (count === 1 ? "1 star" : `${count} stars`);
 const NAME = /^\s*name my star\s*$/i;
 const FORGET = /^\s*forget my star\s*$/i;
 
-/** Answers an issue with one of the two titles above. Returns what to say. */
-async function answer(api, issue, count, names, title, pages) {
+const paper = (n, login) => `certificates/${n}-${login.toLowerCase().replace(/[^a-z0-9_-]/g, "")}.svg`;
+
+/**
+ * Answers an issue with one of the two titles above. Returns what to say. `papers` collects the
+ * certificates to write, or null for the ones to throw away.
+ */
+async function answer(api, issue, { count, names, title, branch, pages, papers }) {
   const login = issue.user?.login;
   const mine = Object.keys(names).find((n) => names[n] === login);
-  const link = (n) => `[See it in the sky](${PAGE}?repo=${title}&star=${n}).`;
   if (FORGET.test(issue.title)) {
-    if (mine) delete names[mine];
-    return "Done. Your star is still up there, but it no longer has your name.";
+    if (mine) {
+      delete names[mine];
+      papers[paper(mine, login)] = null;
+    }
+    return "Done. Your star is still up there, but it no longer has your name, and the certificate is gone.";
   }
-  if (mine) return `Star #${mine} already has your name. It is part of ${star(Number(mine)).name}. ${link(mine)}`;
   const found = await find(api, login, count, pages);
-  const n = found && closest(found, count, names);
+  const n = Number(mine) || (found && closest(found.n, count, names));
   if (!n) return "I cannot find your star yet. Star this repository first, then open this issue again.";
   names[n] = login;
-  return `Star #${n} is now called **${login}**. It is part of ${star(n).name}. ${link(n)} The picture in the README follows within a few minutes.\n\nChanged your mind? Open an issue called \`Forget my star\`.`;
+  const file = paper(n, login);
+  papers[file] = certificate({ n, name: login, date: found?.date, repo: title });
+  return `Star #${n} is ${mine ? "" : "now "}called **${login}**. Here is your certificate:
+
+[![Certificate for star #${n}](https://raw.githubusercontent.com/${title}/${branch}/${file})](${PAGE}?repo=${title}&star=${n})
+
+It is part of ${star(n).name}. [See it in the sky](${PAGE}?repo=${title}&star=${n}). The picture in the README follows within a few minutes.
+
+Changed your mind? Open an issue called \`Forget my star\`.`;
 }
 
 export async function run({ api, branch, event, title }) {
@@ -95,16 +111,17 @@ export async function run({ api, branch, event, title }) {
   const [before, saved, counted] = [await read(FILES.sky), await read(FILES.names), await read(FILES.count)];
   const names = saved ? JSON.parse(saved) : {};
   // Stars that left are remembered until the next one arrives.
+  const papers = {};
   const last = counted ? JSON.parse(counted) : { count, lost: 0 };
   const lost = count < last.count ? last.count - count : count > last.count ? 0 : last.lost;
-  if (count < last.count) await tidy(api, count, names);
+  if (count < last.count) await tidy(api, count, names, papers);
 
   const replies = [];
   const open = (await api("GET", "/issues?state=open&per_page=100")) ?? [];
   const asked = open.filter((issue) => !issue.pull_request && (NAME.test(issue.title) || FORGET.test(issue.title)));
   const pages = new Map();
   for (const issue of asked.reverse().slice(0, REPLIES)) {
-    replies.push([issue.number, await answer(api, issue, count, names, title, pages)]);
+    replies.push([issue.number, await answer(api, issue, { count, names, title, branch, pages, papers })]);
   }
 
   const files = {
@@ -112,18 +129,21 @@ export async function run({ api, branch, event, title }) {
     [FILES.names]: JSON.stringify(names, null, 1) + "\n",
     [FILES.count]: JSON.stringify({ count, lost }) + "\n",
   };
-  const changed = files[FILES.sky] !== before || files[FILES.names] !== saved || files[FILES.count] !== counted;
+  const changed = files[FILES.sky] !== before || files[FILES.names] !== saved || files[FILES.count] !== counted || Object.keys(papers).length > 0;
   if (changed) {
-    // One commit without a history, so that the repository does not grow with every star.
-    const tree = await api("POST", "/git/trees", {
-      tree: Object.entries(files).map(([path, content]) => ({ path, mode: "100644", type: "blob", content })),
-    });
-    const commit = await api("POST", "/git/commits", { message: inWords(count), tree: tree.sha, parents: [] });
-    if (await api("GET", `/git/ref/heads/${branch}`)) {
-      await api("PATCH", `/git/refs/heads/${branch}`, { sha: commit.sha, force: true });
-    } else {
-      await api("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha: commit.sha });
+    const head = await api("GET", `/git/ref/heads/${branch}`);
+    const base = head && (await api("GET", `/git/commits/${head.object.sha}`)).tree.sha;
+    const tree = Object.entries({ ...files, ...papers }).map(([path, content]) => ({ path, mode: "100644", type: "blob", content }));
+    for (const file of tree.filter((one) => one.content === null)) {
+      // GitHub refuses to delete what is not there.
+      if (await read(file.path)) Object.assign(file, { sha: null, content: undefined });
+      else tree.splice(tree.indexOf(file), 1);
     }
+    const { sha } = await api("POST", "/git/trees", { tree, ...(base && { base_tree: base }) });
+    // One commit without a history, so that the repository does not grow with every star.
+    const commit = await api("POST", "/git/commits", { message: inWords(count), tree: sha, parents: [] });
+    if (head) await api("PATCH", `/git/refs/heads/${branch}`, { sha: commit.sha, force: true });
+    else await api("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha: commit.sha });
   }
   // Said only after the sky has really changed.
   for (const [number, body] of replies) {
