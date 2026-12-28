@@ -130,7 +130,7 @@ name: Sky
 on:
   watch: { types: [started] }
   issues: { types: [opened] }
-  schedule: [{ cron: "17 5 * * *" }]
+  schedule: [{ cron: "17 */3 * * *" }]
   workflow_dispatch:
 permissions: { contents: write, issues: write }
 concurrency: starsky
