@@ -2,7 +2,7 @@ name: Sky
 on:
   watch: { types: [started] } # somebody starred this repository
   issues: { types: [opened] } # somebody names a star
-  schedule: [{ cron: "17 5 * * *" }] # stars that left
+  schedule: [{ cron: "17 */3 * * *" }] # GitHub does not say when a star leaves
   push: { branches: [main] }
   workflow_dispatch:
 

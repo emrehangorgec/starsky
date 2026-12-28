@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { draw, star } from "./sky.js";
 
-const FILES = { sky: "sky.svg", names: "names.json" };
+const FILES = { sky: "sky.svg", names: "names.json", count: "count.json" };
 const PAGE = "https://emrehangorgec.github.io/starsky/";
 // GitHub allows a workflow a thousand requests an hour, and some for writing a minute.
 const REPLIES = 25;
@@ -36,6 +36,22 @@ export async function find(api, login, count, pages = new Map()) {
     if (at >= 0) return (page - 1) * 100 + at + 1;
   }
   return null;
+}
+
+/** After somebody left: names of people who are gone go too, the others keep a star. */
+async function tidy(api, count, names) {
+  // Beyond that, it would take too many of the requests an hour.
+  if (!Object.keys(names).length || count > 5000) return;
+  const here = new Set();
+  for (let page = 1; page <= Math.ceil(count / 100); page++) {
+    for (const person of (await api("GET", `/stargazers?per_page=100&page=${page}`)) ?? []) here.add(person?.login);
+  }
+  for (const [n, login] of Object.entries(names)) {
+    if (here.has(login) && n <= count) continue;
+    delete names[n];
+    const free = here.has(login) && closest(count, count, names);
+    if (free) names[free] = login;
+  }
 }
 
 /** The star itself, or the closest one that has no name yet. */
@@ -76,8 +92,12 @@ export async function run({ api, branch, event, title }) {
   const count = Math.max(stargazers_count, seen ?? 0);
 
   const read = (file) => api("GET", `/contents/${file}?ref=${encodeURIComponent(branch)}`, null, "application/vnd.github.raw+json");
-  const [before, saved] = [await read(FILES.sky), await read(FILES.names)];
+  const [before, saved, counted] = [await read(FILES.sky), await read(FILES.names), await read(FILES.count)];
   const names = saved ? JSON.parse(saved) : {};
+  // Stars that left are remembered until the next one arrives.
+  const last = counted ? JSON.parse(counted) : { count, lost: 0 };
+  const lost = count < last.count ? last.count - count : count > last.count ? 0 : last.lost;
+  if (count < last.count) await tidy(api, count, names);
 
   const replies = [];
   const open = (await api("GET", "/issues?state=open&per_page=100")) ?? [];
@@ -87,8 +107,12 @@ export async function run({ api, branch, event, title }) {
     replies.push([issue.number, await answer(api, issue, count, names, title, pages)]);
   }
 
-  const files = { [FILES.sky]: draw(count, { names, title }), [FILES.names]: JSON.stringify(names, null, 1) + "\n" };
-  const changed = files[FILES.sky] !== before || files[FILES.names] !== saved;
+  const files = {
+    [FILES.sky]: draw(count, { names, title, lost }),
+    [FILES.names]: JSON.stringify(names, null, 1) + "\n",
+    [FILES.count]: JSON.stringify({ count, lost }) + "\n",
+  };
+  const changed = files[FILES.sky] !== before || files[FILES.names] !== saved || files[FILES.count] !== counted;
   if (changed) {
     // One commit without a history, so that the repository does not grow with every star.
     const tree = await api("POST", "/git/trees", {

@@ -61,6 +61,18 @@ test("points at one star, and only the newest names crowd the Milky Way", () => 
   assert.ok(shown.includes(">n1x<") && shown.includes(">n3000x<") && !shown.includes(`>n${total + 1}x<`));
 });
 
+test("whoever leaves becomes a shooting star, and the picture says so", () => {
+  const falling = (svg) => (svg.match(/class="leave"/g) ?? []).length;
+  assert.equal(falling(draw(5)), 0);
+  assert.equal(falling(draw(5, { lost: 1 })), 1);
+  assert.equal(falling(draw(5, { lost: 300 })), 5);
+  assert.match(draw(5, { lost: 1 }), />The Rubber Duck: 5 of 10. A star fell. Make a wish.</);
+  assert.match(draw(0, { lost: 2 }), />The sky is dark. Be the first star. 2 stars fell. Make a wish.</);
+  assert.match(draw(0), />The sky is dark. Be the first star.</);
+  assert.equal(dots(draw(5, { lost: 1 })), 5);
+  assert.doesNotMatch(draw(5, { lost: 1 }), /class="fall"/);
+});
+
 test("names stand beside their constellation and inside of the picture", () => {
   const long = "a-user-name-of-thirty-nine-characters-x";
   for (let n = 1; n <= 3000; n++) {

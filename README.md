@@ -18,6 +18,8 @@ The golden ring marked **you?** is the next free place. Press ⭐ and it is your
 
 The first stars form constellations, one after another. When all of them are complete, everybody else becomes the Milky Way. The picture shows the first nine thousand one by one. After that, the count goes on.
 
+**When somebody leaves,** their star becomes a shooting star. Make a wish. (GitHub does not announce it, so the sky looks for itself every few hours. The idea came from a comment on Reddit.)
+
 **Name your star.** Star registries sell this for money. Here you [open an issue](https://github.com/emrehangorgec/starsky/issues/new?title=Name+my+star&body=Just+press+the+button+below.) and it carries your user name. An issue called `Forget my star` takes the name away again.
 
 **Nobody is listed.** GitHub no longer shows the public who starred a repository, and this project does not bring that back. A sky only shows how many there are, and the names of those who asked for it.
@@ -31,7 +33,7 @@ The first stars form constellations, one after another. When all of them are com
    on:
      watch: { types: [started] }
      issues: { types: [opened] }
-     schedule: [{ cron: "17 5 * * *" }]
+     schedule: [{ cron: "17 */3 * * *" }]
      workflow_dispatch:
    permissions: { contents: write, issues: write }
    concurrency: starsky

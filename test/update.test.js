@@ -95,6 +95,23 @@ test("looks for a star among the newest first and reads no page twice", async ()
   assert.equal(read.length, 10);
 });
 
+test("a star that leaves falls until the next one arrives, and takes its name along", async (t) => {
+  const state = { people: people(12), issues: [issue(1, "person3", "Name my star"), issue(2, "person12", "Name my star"), issue(3, "person5", "Name my star")] };
+  const it = await pretend(t, state);
+  await it.go();
+  assert.doesNotMatch(state.files["sky.svg"], /Make a wish/);
+  state.people = state.people.filter((login) => login !== "person3");
+  await it.go();
+  assert.match(state.files["sky.svg"], /A star fell. Make a wish/);
+  assert.deepEqual(JSON.parse(state.files["names.json"]), { 5: "person5", 11: "person12" });
+  assert.equal((await it.go()).changed, false);
+  assert.match(state.files["sky.svg"], /A star fell/);
+  state.people.push("person99");
+  await it.go();
+  assert.doesNotMatch(state.files["sky.svg"], /Make a wish/);
+  assert.deepEqual(JSON.parse(state.files["count.json"]), { count: 12, lost: 0 });
+});
+
 test("a taken star gives way to its closest neighbor", () => {
   assert.equal(closest(3, 5, {}), 3);
   assert.equal(closest(3, 5, { 3: "a" }), 2);

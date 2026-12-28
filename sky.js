@@ -68,8 +68,8 @@ export function current(count) {
 
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-/** `names` maps the number of a star to the name its owner gave it, `mark` points at one star. */
-export function draw(count, { names = {}, title = "", mark = 0 } = {}) {
+/** `names` maps the number of a star to the name its owner gave it, `mark` points at one star, `lost` is how many have left. */
+export function draw(count, { names = {}, title = "", mark = 0, lost = 0 } = {}) {
   count = Math.max(0, Math.floor(Number(count) || 0));
   const figure = current(count);
   const done = figure ? figure.index : constellations.length;
@@ -128,8 +128,17 @@ export function draw(count, { names = {}, title = "", mark = 0 } = {}) {
     if (!(mark >= 1 && mark <= count)) out.push(`<g class="next"><circle cx="${s.x}" cy="${s.y}" r="5"/><circle class="ping" cx="${s.x}" cy="${s.y}" r="5"/></g><text class="you" x="${s.x}" y="${s.y - 16}">you?</text>`);
   }
 
+  // Whoever leaves does so as a shooting star, from the place that is free again.
+  for (let i = 0; i < Math.min(lost, 5); i++) {
+    const s = star(count + i + 1);
+    const side = s.x < WIDTH / 2 ? 1 : -1;
+    const [x, y] = [side * 430, 610 - s.y];
+    const part = -130 / Math.hypot(x, y);
+    out.push(`<g class="leave" style="--x:${x}px;--y:${round(y)}px;animation-delay:${1.2 + i * 1.1}s"><path d="M${s.x} ${s.y}l${round(x * part)} ${round(y * part)}" stroke="url(#${side > 0 ? "liat" : "tail"})"/><circle cx="${s.x}" cy="${s.y}" r="2.6" fill="#fff"/></g>`);
+  }
+
   // The newest star falls into place.
-  if (count) {
+  if (count && !lost) {
     const s = star(count);
     const side = s.x < WIDTH / 2 ? 1 : -1;
     out.push(`<g class="fall" style="--x:${side * 420}px;--y:-260px"><path d="M${s.x} ${s.y}l${side * 120} -74" stroke="url(#${side > 0 ? "tail" : "liat"})"/></g><circle class="land" cx="${s.x}" cy="${s.y}" r="${round(Math.max(s.r, 1.6) * 2)}"/>`);
@@ -156,7 +165,8 @@ export function draw(count, { names = {}, title = "", mark = 0 } = {}) {
   }
 
   const said = count === 1 ? "1 star" : `${count.toLocaleString("en-US")} stars`;
-  const next = !count ? "The sky is dark. Be the first star." : figure ? `${figure.name}: ${figure.lit} of ${figure.total}` : "Every constellation is complete";
+  const wish = lost === 1 ? ". A star fell. Make a wish." : lost > 1 ? `. ${lost.toLocaleString("en-US")} stars fell. Make a wish.` : count ? "" : ".";
+  const next = (!count ? "The sky is dark. Be the first star" : figure ? `${figure.name}: ${figure.lit} of ${figure.total}` : "Every constellation is complete") + wish;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${escape(title ? title + ": " : "")}a night sky with ${said}. ${escape(next)}">
 <defs>
 <linearGradient id="night" x2="0" y2="1"><stop stop-color="#04060f"/><stop offset=".45" stop-color="#0b1130"/><stop offset=".72" stop-color="#232357"/><stop offset=".86" stop-color="#5a3d72"/><stop offset="1" stop-color="#b8697a"/></linearGradient>
@@ -177,10 +187,12 @@ path{stroke-linecap:round;fill:none}
 .you{fill:#ffd27a;font-size:24px;font-weight:600;text-anchor:middle;stroke:#0a1030;stroke-width:4px;paint-order:stroke}
 .t0{animation:tw 5s ease-in-out infinite}.t1{animation:tw 7s ease-in-out -2s infinite}.t2{animation:tw 9s ease-in-out -5s infinite}
 .fall path{stroke-width:2.4}.fall{opacity:0;animation:fall 1.1s cubic-bezier(.3,.1,.6,1) .9s 1}
+.leave path{stroke-width:2.6}.leave{opacity:0;animation:leave 11s ease-in infinite}
 .land{fill:none;stroke:#fff;stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center;animation:land 1.8s ease-out 1.9s 1}
 @keyframes tw{50%{opacity:.62}}
 @keyframes ping{from{opacity:.9}to{opacity:0;transform:scale(4)}}
 @keyframes fall{0%{opacity:0;transform:translate(var(--x),var(--y))}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:none}}
+@keyframes leave{0%{opacity:0;transform:none}2%{opacity:1}11%{opacity:.9}14%,100%{opacity:0;transform:translate(var(--x),var(--y))}}
 @keyframes land{from{opacity:1}to{opacity:0;transform:scale(5)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
