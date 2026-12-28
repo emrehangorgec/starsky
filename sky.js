@@ -66,7 +66,7 @@ export function current(count) {
   return null;
 }
 
-const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** `names` maps the number of a star to the name its owner gave it, `mark` points at one star, `lost` is how many have left. */
 export function draw(count, { names = {}, title = "", mark = 0, lost = 0 } = {}) {
