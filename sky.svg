@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-label="emrehangorgec/starsky: a night sky with 4 stars. The Rubber Duck: 4 of 10. A star fell. Make a wish.">
+<defs>
+<linearGradient id="night" x2="0" y2="1"><stop stop-color="#04060f"/><stop offset=".45" stop-color="#0b1130"/><stop offset=".72" stop-color="#232357"/><stop offset=".86" stop-color="#5a3d72"/><stop offset="1" stop-color="#b8697a"/></linearGradient>
+<radialGradient id="way"><stop stop-color="#c9d4ff" stop-opacity=".5"/><stop offset=".5" stop-color="#9a8fe0" stop-opacity=".2"/><stop offset="1" stop-color="#6a62b8" stop-opacity="0"/></radialGradient>
+<radialGradient id="lamp"><stop stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="c0"><stop stop-color="#ffffff" stop-opacity=".6"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><radialGradient id="c1"><stop stop-color="#cfe0ff" stop-opacity=".6"/><stop offset=".35" stop-color="#cfe0ff" stop-opacity=".2"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient><radialGradient id="c2"><stop stop-color="#a9c7ff" stop-opacity=".6"/><stop offset=".35" stop-color="#a9c7ff" stop-opacity=".2"/><stop offset="1" stop-color="#a9c7ff" stop-opacity="0"/></radialGradient><radialGradient id="c3"><stop stop-color="#fff1d6" stop-opacity=".6"/><stop offset=".35" stop-color="#fff1d6" stop-opacity=".2"/><stop offset="1" stop-color="#fff1d6" stop-opacity="0"/></radialGradient><radialGradient id="c4"><stop stop-color="#ffd9a3" stop-opacity=".6"/><stop offset=".35" stop-color="#ffd9a3" stop-opacity=".2"/><stop offset="1" stop-color="#ffd9a3" stop-opacity="0"/></radialGradient><radialGradient id="c5"><stop stop-color="#ffc0a0" stop-opacity=".6"/><stop offset=".35" stop-color="#ffc0a0" stop-opacity=".2"/><stop offset="1" stop-color="#ffc0a0" stop-opacity="0"/></radialGradient>
+<linearGradient id="tail"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="liat" x1="1" x2="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<style>
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+path{stroke-linecap:round;fill:none}
+.lines{stroke:#9fb4f0;stroke-width:1.1;opacity:.5}.wait{stroke-dasharray:1 6;opacity:.75}
+.labels text{fill:#a9b6e6;font-size:12px;letter-spacing:.04em;text-anchor:middle;opacity:.8}
+.tags text{fill:#fff;font-size:14px;opacity:.9;stroke:#0a1030;stroke-width:3px;paint-order:stroke}.tags .left{text-anchor:end}
+.free{fill:none;stroke:#9fb4f0;stroke-width:1;opacity:.55}
+.next circle{fill:none;stroke:#ffd27a;stroke-width:1.8}.ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+.you{fill:#ffd27a;font-size:24px;font-weight:600;text-anchor:middle;stroke:#0a1030;stroke-width:4px;paint-order:stroke}
+.t0{animation:tw 5s ease-in-out infinite}.t1{animation:tw 7s ease-in-out -2s infinite}.t2{animation:tw 9s ease-in-out -5s infinite}
+.fall path{stroke-width:2.4}.fall{opacity:0;animation:fall 1.1s cubic-bezier(.3,.1,.6,1) .9s 1}
+.leave path{stroke-width:2.6}.leave{opacity:0;animation:leave 11s ease-in infinite}
+.land{fill:none;stroke:#fff;stroke-width:1.4;opacity:0;transform-box:fill-box;transform-origin:center;animation:land 1.8s ease-out 1.9s 1}
+@keyframes tw{50%{opacity:.62}}
+@keyframes ping{from{opacity:.9}to{opacity:0;transform:scale(4)}}
+@keyframes fall{0%{opacity:0;transform:translate(var(--x),var(--y))}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:none}}
+@keyframes leave{0%{opacity:0;transform:none}2%{opacity:1}11%{opacity:.9}14%,100%{opacity:0;transform:translate(var(--x),var(--y))}}
+@keyframes land{from{opacity:1}to{opacity:0;transform:scale(5)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="1200" height="720" fill="url(#night)"/>
+<g class="lines"><path d="M508.1 242.5L541.3 205.5"/><path d="M541.3 205.5L572.5 226.9"/><path d="M572.5 226.9L564.7 264"/><path class="wait" d="M564.7 264L613.4 267.9"/><path class="wait" d="M613.4 267.9L673.9 238.6"/><path class="wait" d="M673.9 238.6L658.3 301"/><path class="wait" d="M658.3 301L593.9 326.4"/><path class="wait" d="M593.9 326.4L535.4 304.9"/><path class="wait" d="M535.4 304.9L539.3 262"/><path class="wait" d="M539.3 262L508.1 242.5"/></g><g class="labels"></g>
+<g class="t1"><circle cx="508.1" cy="242.5" r="20.4" fill="url(#c4)"/><circle cx="508.1" cy="242.5" r="3.4" fill="#ffd9a3"/></g>
+<g class="t2"><circle cx="541.3" cy="205.5" r="15" fill="url(#c5)"/><circle cx="541.3" cy="205.5" r="2.5" fill="#ffc0a0"/></g>
+<g class="t0"><circle cx="572.5" cy="226.9" r="17.4" fill="url(#c0)"/><circle cx="572.5" cy="226.9" r="2.9" fill="#ffffff"/></g>
+<g class="t1"><circle cx="564.7" cy="264" r="16.2" fill="url(#c3)"/><circle cx="564.7" cy="264" r="2.7" fill="#fff1d6"/></g>
+<circle class="free" cx="673.9" cy="238.6" r="3.4"/>
+<circle class="free" cx="658.3" cy="301" r="3.4"/>
+<circle class="free" cx="593.9" cy="326.4" r="3.4"/>
+<circle class="free" cx="535.4" cy="304.9" r="3.4"/>
+<circle class="free" cx="539.3" cy="262" r="3.4"/>
+<g class="next"><circle cx="613.4" cy="267.9" r="5"/><circle class="ping" cx="613.4" cy="267.9" r="5"/></g><text class="you" x="613.4" y="251.89999999999998">you?</text>
+<g class="leave" style="--x:-430px;--y:342.1px;animation-delay:1.2s"><path d="M613.4 267.9l101.7 -80.9" stroke="url(#tail)"/><circle cx="613.4" cy="267.9" r="2.6" fill="#fff"/></g>
+<g class="tags"><text class="left" x="497.1" y="247.5">emrehangorgec</text></g>
+<path d="M0 720L0 590.1L40 586.9L80 585.9L120 586.9L160 589.4L200 592.9L240 596.7L280 600.2L320 603L360 604.8L400 605.7L440 606L480 606L520 606.3L560 607.3L600 609.5L640 613.1L680 617.8L720 623.4L760 629.4L800 634.9L840 639.4L880 642.2L920 642.8L960 641L1000 637L1040 631L1080 623.8L1120 616.1L1160 608.7L1200 602.3L1200 720Z" style="fill:#2a2450"/><path d="M0 720L0 645.7L40 645.7L80 645.5L120 645.7L160 646.6L200 648.4L240 651.2L280 655.1L320 659.7L360 664.6L400 669.2L440 673L480 675.5L520 676.2L560 675.1L600 672.2L640 667.9L680 662.5L720 656.7L760 651.1L800 646.3L840 642.5L880 640.1L920 639L960 639.1L1000 639.8L1040 640.9L1080 641.9L1120 642.4L1160 642.4L1200 641.7L1200 720Z" style="fill:#17153a"/>
+<path d="M894.4 634.1l7.6 14.2h-3.4l5.7 17.3h-19.6l5.7 -17.3h-3.4zM1094.4 621.2l11.1 20.8h-5l8.3 25.4h-28.8l8.3 -25.4h-5zM964.9 629.1l9.9 18.5h-4.4l7.4 22.6h-25.7l7.4 -22.6h-4.4zM914.8 630.7l7.4 13.9h-3.3l5.6 17h-19.3l5.6 -17h-3.3zM1088.5 619.6l13 24.4h-5.8l9.7 29.8h-33.8l9.7 -29.8h-5.8zM885.3 637.5l9.5 17.8h-4.3l7.1 21.8h-24.7l7.1 -21.8h-4.3zM981 606l15 28.2h-6.8l11.3 34.5h-39.1l11.3 -34.5h-6.8zM1072.6 615.5l12.6 23.6h-5.7l9.4 28.9h-32.8l9.4 -28.9h-5.7zM1092.4 609.9l15.2 28.5h-6.8l11.4 34.8h-39.5l11.4 -34.8h-6.8zM1137.2 627.6l12.3 23.1h-5.5l9.2 28.2h-32l9.2 -28.2h-5.5zM989.6 600.5l15.7 29.5h-7.1l11.8 36h-40.9l11.8 -36h-7.1zM1050 596.8l15.2 28.5h-6.8l11.4 34.8h-39.5l11.4 -34.8h-6.8zM946.5 618.4l11.8 22.1h-5.3l8.8 27h-30.6l8.8 -27h-5.3zM1189.1 648.3l6.8 12.8h-3.1l5.1 15.6h-17.7l5.1 -15.6h-3.1zM1160.8 608.2l16.6 31h-7.5l12.4 37.9h-43.1l12.4 -37.9h-7.5zM1103.9 651.6l7.3 13.6h-3.3l5.5 16.7h-18.9l5.5 -16.7h-3.3zM1196.5 619.6l12 22.5h-5.4l9 27.5h-31.2l9 -27.5h-5.4zM1053.4 624.3l13.6 25.6h-6.1l10.2 31.2h-35.5l10.2 -31.2h-6.1zM1165.2 597.1l15.7 29.4h-7.1l11.8 35.9h-40.8l11.8 -35.9h-7.1zM919.3 629.6l10.5 19.8h-4.7l7.9 24.1h-27.4l7.9 -24.1h-4.7zM109.3 617l14.7 27.5h-6.6l11 33.6h-38.1l11 -33.6h-6.6zM27.6 645l7.7 14.5h-3.5l5.8 17.7h-20.1l5.8 -17.7h-3.5zM27.4 642.7l8.2 15.4h-3.7l6.2 18.9h-21.4l6.2 -18.9h-3.7zM49.4 618.5l10.6 20h-4.8l8 24.4h-27.7l8 -24.4h-4.8zM276 618.2l11.3 21.2h-5.1l8.5 25.9h-29.4l8.5 -25.9h-5.1zM230.5 624.2l9.3 17.3h-4.2l6.9 21.2h-24.1l6.9 -21.2h-4.2zM138.3 616l13.9 26h-6.2l10.4 31.7h-36l10.4 -31.7h-6.2zM25.8 621.7l10.5 19.7h-4.7l7.9 24h-27.3l7.9 -24h-4.7zM122.8 628.4l9.4 17.6h-4.2l7 21.5h-24.4l7 -21.5h-4.2zM5.2 614.7l13.9 26.1h-6.3l10.4 31.8h-36.1l10.4 -31.8h-6.3zM266.4 613.2l14.8 27.7h-6.7l11.1 33.9h-38.5l11.1 -33.9h-6.7zM307.5 641.8l7.9 14.8h-3.6l5.9 18.1h-20.5l5.9 -18.1h-3.6zM179.6 619.3l12.3 23h-5.5l9.2 28.2h-32l9.2 -28.2h-5.5zM95.6 622.2l13.1 24.6h-5.9l9.8 30h-34.1l9.8 -30h-5.9z" style="fill:#0c0b22"/><path d="M0 720L0 696.6L40 698.7L80 700.4L120 701.3L160 701.4L200 700.6L240 699.1L280 696.9L320 694.3L360 691.7L400 689.3L440 687.2L480 685.8L520 684.9L560 684.6L600 684.7L640 685L680 685.4L720 685.6L760 685.6L800 685.3L840 684.7L880 683.9L920 683.3L960 682.9L1000 683L1040 683.7L1080 685.1L1120 687.1L1160 689.6L1200 692.4L1200 720Z" style="fill:#090819"/>
+<circle cx="790" cy="664" r="58" fill="url(#lamp)"/><path d="M764 688v-26l26-18 26 18v26z" style="fill:#0b0a1e"/><path d="M783 664h14v13h-14z" style="fill:#ffd27a"/>
+<g transform="translate(600 672)"><path d="M0 22L10 -2 20 22M10 -2v24" style="stroke:#05040f;stroke-width:2.6"/><path d="M-6 6L32 -17" style="stroke:#05040f;stroke-width:8"/><path d="M29 -15L36 -19" style="stroke:#05040f;stroke-width:11;stroke-linecap:butt"/><circle cx="-17" cy="-3" r="6.4" fill="#05040f"/><path d="M-19 4C-24 10 -24 16 -22 24M-19 4C-14 10 -14 16 -15 24M-18 8L-6 7" style="stroke:#05040f;stroke-width:6"/></g>
+<text x="36" y="666" fill="#fff" font-size="42" font-weight="700">4 stars</text>
+<text x="36" y="696" fill="#d5cce8" font-size="21">The Rubber Duck: 4 of 10. A star fell. Make a wish.</text>
+</svg>
